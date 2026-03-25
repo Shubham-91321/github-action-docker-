@@ -1,4 +1,4 @@
-name: Deploy to GHCR
+name: Deploy to ghcr.io
 
 on:
   workflow_dispatch:
@@ -6,44 +6,30 @@ on:
     branches: [main]
 
 concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  group: deploy-${{ github.ref }} # This ensures all runs for a branch are grouped
+  cancel-in-progress: true # Cancels any in-progress runs for this group
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      packages: write
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      # 🔥 Convert repo name to lowercase (fix for Docker tag issue)
-      - name: Set lowercase repo name
-        id: repo
-        run: echo "repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to GHCR
+      - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push Docker Image
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/${{ steps.repo.outputs.repo }}:latest
-            ghcr.io/${{ steps.repo.outputs.repo }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # github.repository_owner and github.repository are hardcoded
+          tags:ghcr.io/Shubham-91321/github-action-docker-:latest,ghcr.io/Shubham-91321/github-action-docker-:${{github.sha}}
